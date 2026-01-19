@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Minixy - User Profile</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Consistent Base Styles */
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f7f8fa;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+        .brand-logo {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            box-shadow: 0 4px 12px rgba(118, 75, 162, 0.2);
+        }
+        .nav-item.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            box-shadow: 0 4px 12px rgba(118, 75, 162, 0.2);
+        }
+        .nav-item:not(.active):hover {
+            background-color: #eef2ff;
+        }
+        .profile-card-sidebar {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            box-shadow: 0 8px 24px rgba(118, 75, 162, 0.2);
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(118, 75, 162, 0.3);
+        }
+
+        /* Profile Page Specific Styles */
+        .profile-card {
+            background: white;
+            border-radius: 20px;
+            padding: 28px;
+            border: 1px solid #e2e8f0;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.05);
+        }
+        .profile-header-card {
+            background: linear-gradient(135deg, #ffffff, #f7f8fc);
+            padding-bottom: 0;
+        }
+        .profile-banner {
+            height: 220px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 20px 20px 0 0;
+        }
+        .profile-picture {
+            width: 160px;
+            height: 160px;
+            border-radius: 50%;
+            border: 6px solid #f8fafc;
+            margin-top: -80px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        }
+        .skill-tag {
+            background: rgba(102, 126, 234, 0.1);
+            color: #5a67d8;
+            padding: 8px 16px;
+            border-radius: 9999px;
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        /* Modal Styles */
+        .modal-overlay {
+            background: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(8px);
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.3s ease, visibility 0.3s ease;
+            z-index: 100;
+        }
+        .modal-overlay.active {
+            opacity: 1;
+            visibility: visible;
+        }
+        .modal-content {
+            transform: scale(0.95) translateY(20px);
+            transition: transform 0.3s ease;
+        }
+        .modal-overlay.active .modal-content {
+            transform: scale(1) translateY(0);
+        }
+    </style>
+</head>
+<body class="flex h-screen overflow-hidden">
+
+    <!-- Sidebar -->
+    <aside class="w-80 bg-white border-r border-gray-200 flex-col flex-shrink-0 hidden lg:flex">
+        <div class="h-20 flex items-center px-6 border-b border-gray-200">
+            <div class="w-10 h-10 brand-logo rounded-xl flex items-center justify-center text-white font-bold text-xl">M</div>
+            <div class="ml-3">
+                <h1 class="text-lg font-bold text-gray-800">Minixy</h1>
+                <p class="text-xs text-gray-500">Alumni Network</p>
+            </div>
+        </div>
+        <nav class="flex-1 py-6 space-y-2 px-4">
+            <a href="{{ url_for('alumni_dashboard') }}" class="nav-item flex items-center py-3 px-4 rounded-lg text-gray-600 font-medium transition-colors">
+                <i class="fas fa-home w-6 text-center"></i><span class="ml-3">Feed</span>
+            </a>
+            <a href="{{ url_for('alumni_mentorship') }}" class="nav-item flex items-center py-3 px-4 rounded-lg text-gray-600 font-medium transition-colors">
+                <i class="fas fa-handshake w-6 text-center"></i><span class="ml-3">Mentorship Hub</span>
+            </a>
+            <a href="{{ url_for('alumni_jobs') }}" class="nav-item flex items-center py-3 px-4 rounded-lg text-gray-600 font-medium transition-colors">
+                <i class="fas fa-briefcase w-6 text-center"></i><span class="ml-3">Job Referrals</span>
+            </a>
+            <a href="{{ url_for('alumni_messages') }}" class="nav-item flex items-center py-3 px-4 rounded-lg text-gray-600 font-medium transition-colors">
+                <i class="fas fa-comments w-6 text-center"></i><span class="ml-3">Messages</span>
+            </a>
+            <a href="{{ url_for('alumni_profile') }}" class="nav-item active flex items-center py-3 px-4 rounded-lg font-medium transition-colors">
+                <i class="fas fa-user-circle w-6 text-center"></i><span class="ml-3">Profile</span>
+            </a>
+        </nav>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="flex-1 flex flex-col overflow-y-auto">
+        <!-- Page Content -->
+        <div class="p-8">
+            <div class="max-w-4xl mx-auto">
+                <div class="space-y-8">
+                    <!-- Profile Header Card -->
+                    <div class="profile-card profile-header-card">
+                        <div class="profile-banner"></div>
+                        <div class="p-8 pt-0">
+                            <div class="flex flex-col sm:flex-row sm:justify-between sm:items-end -mt-20 sm:-mt-0">
+                                <div class="flex flex-col sm:flex-row sm:items-end space-y-4 sm:space-y-0 sm:space-x-6">
+                                    <img src="{{ profile.profile_picture or 'https://placehold.co/160x160/667EEA/FFFFFF?text=' ~ (profile.first_name[0] ~ profile.last_name[0]) if profile.first_name and profile.last_name else 'JD' }}" alt="Profile Picture" class="profile-picture object-cover">
+                                    <div class="pb-4">
+                                        <h1 class="text-3xl font-bold text-gray-900">{{ profile.first_name }} {{ profile.last_name }}</h1>
+                                        <p class="text-lg text-gray-600 font-medium">{{ profile.headline or 'Add a headline' }}</p>
+                                        {% if profile.role %}
+                                        <span class="inline-block bg-indigo-100 text-indigo-700 text-xs font-semibold px-3 py-1 rounded-full mt-2">{{ profile.role|capitalize }}</span>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                                <div class="flex-shrink-0 pb-4">
+                                    <button class="btn-primary py-2 px-5 rounded-lg flex items-center" id="editProfileBtn">
+                                        <i class="fas fa-pencil-alt mr-2 text-xs"></i>Edit Profile
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- About Card -->
+                    <div class="profile-card">
+                        <h2 class="text-2xl font-bold text-gray-900 mb-4">About</h2>
+                        <p class="text-gray-700 leading-relaxed whitespace-pre-wrap">{{ profile.bio or 'No bio yet. Click "Edit Profile" to add.' }}</p>
+                    </div>
+
+                    <!-- Experience Card -->
+                    <div class="profile-card">
+                        <h2 class="text-2xl font-bold text-gray-900 mb-6">Experience</h2>
+                        {% if profile.experience %}
+                            <div class="text-gray-700 leading-relaxed whitespace-pre-wrap">{{ profile.experience }}</div>
+                        {% else %}
+                            <div class="text-gray-500 italic">No experience added yet. <a href="#" class="text-indigo-600 underline" onclick="document.getElementById('editProfileBtn').click()">Click here to add.</a></div>
+                        {% endif %}
+                    </div>
+
+                    <!-- Skills Card -->
+                    <div class="profile-card">
+                        <h2 class="text-2xl font-bold text-gray-900 mb-6">Skills & Expertise</h2>
+                        {% if profile.skills and profile.skills|length > 0 %}
+                            <div class="flex flex-wrap gap-3">
+                                {% for skill in profile.skills %}
+                                    <span class="skill-tag">{{ skill }}</span>
+                                {% endfor %}
+                            </div>
+                        {% else %}
+                            <div class="text-gray-500 italic">No skills added yet. <a href="#" class="text-indigo-600 underline" onclick="document.getElementById('editProfileBtn').click()">Click here to add.</a></div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Edit Profile Modal -->
+    <div id="editProfileModal" class="modal-overlay fixed inset-0 flex items-center justify-center p-4">
+        <div class="modal-content bg-white rounded-xl shadow-2xl w-full max-w-2xl p-8 max-h-[90vh] overflow-y-auto">
+            <div class="flex justify-between items-start mb-4">
+                <div>
+                    <h2 class="text-2xl font-bold text-gray-900">Edit Profile</h2>
+                    <p class="text-gray-500 mt-1">Update your professional information.</p>
+                </div>
+                <button id="closeModalBtn" class="text-gray-400 hover:text-gray-600 transition-colors">
+                    <i class="fas fa-times text-xl"></i>
+                </button>
+            </div>
+            <form id="editProfileForm" class="space-y-5 mt-6">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                    <div>
+                        <label for="modal-first-name" class="text-sm font-semibold text-gray-700">First Name</label>
+                        <input type="text" id="modal-first-name" name="first_name" class="w-full mt-1 p-3 bg-gray-100 border-2 border-transparent focus:border-indigo-400 focus:bg-white focus:ring-0 rounded-lg transition-all">
+                    </div>
+                    <div>
+                        <label for="modal-last-name" class="text-sm font-semibold text-gray-700">Last Name</label>
+                        <input type="text" id="modal-last-name" name="last_name" class="w-full mt-1 p-3 bg-gray-100 border-2 border-transparent focus:border-indigo-400 focus:bg-white focus:ring-0 rounded-lg transition-all">
+                    </div>
+                </div>
+                <div>
+                    <label for="modal-headline" class="text-sm font-semibold text-gray-700">Headline</label>
+                    <input type="text" id="modal-headline" name="headline" class="w-full mt-1 p-3 bg-gray-100 border-2 border-transparent focus:border-indigo-400 focus:bg-white focus:ring-0 rounded-lg transition-all">
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                    <div>
+                        <label for="modal-college" class="text-sm font-semibold text-gray-700">College/University</label>
+                        <input type="text" id="modal-college" name="college" class="w-full mt-1 p-3 bg-gray-100 border-2 border-transparent focus:border-indigo-400 focus:bg-white focus:ring-0 rounded-lg transition-all">
+                    </div>
+                    <div>
+                        <label for="modal-graduation-year" class="text-sm font-semibold text-gray-700">Graduation Year</label>
+                        <input type="number" id="modal-graduation-year" name="graduation_year" min="1900" max="2099" class="w-full mt-1 p-3 bg-gray-100 border-2 border-transparent focus:border-indigo-400 focus:bg-white focus:ring-0 rounded-lg transition-all">
+                    </div>
+                </div>
+                <div>
+                    <label for="modal-bio" class="text-sm font-semibold text-gray-700">Bio (About)</label>
+                    <textarea id="modal-bio" name="bio" rows="4" class="w-full mt-1 p-3 bg-gray-100 border-2 border-transparent focus:border-indigo-400 focus:bg-white focus:ring-0 rounded-lg transition-all"></textarea>
+                </div>
+                <div>
+                    <label for="modal-experience" class="text-sm font-semibold text-gray-700">Experience</label>
+                    <textarea id="modal-experience" name="experience" rows="4" class="w-full mt-1 p-3 bg-gray-100 border-2 border-transparent focus:border-indigo-400 focus:bg-white focus:ring-0 rounded-lg transition-all"></textarea>
+                </div>
+                <div>
+                    <label for="modal-skills" class="text-sm font-semibold text-gray-700">Skills</label>
+                    <input type="text" id="modal-skills" name="skills" placeholder="Enter skills separated by commas" class="w-full mt-1 p-3 bg-gray-100 border-2 border-transparent focus:border-indigo-400 focus:bg-white focus:ring-0 rounded-lg transition-all">
+                </div>
+                <div class="flex justify-end space-x-3 pt-4">
+                    <button type="button" id="cancelModalBtn" class="px-5 py-2 text-sm font-semibold text-gray-700 bg-gray-100 rounded-lg hover:bg-gray-200 transition">Cancel</button>
+                    <button type="submit" class="btn-primary text-white font-semibold py-2 px-6 rounded-lg">Save Changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    {% set first_name = profile.first_name|e %}
+    {% set last_name = profile.last_name|e %}
+    {% set headline = profile.headline|default('', true)|e %}
+    {% set bio = profile.bio|default('', true)|e %}
+    {% set experience = profile.experience|default('', true)|e %}
+    {% set skills_str = profile.skills|join(', ') if profile.skills else '' %}
+    {% set college = profile.college|default('', true)|e %}
+    {% set graduation_year = profile.graduation_year|default('', true) %}
+    <script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const editProfileModal = document.getElementById('editProfileModal');
+        const editProfileBtn = document.getElementById('editProfileBtn');
+        const closeModalBtn = document.getElementById('closeModalBtn');
+        const cancelModalBtn = document.getElementById('cancelModalBtn');
+        const editProfileForm = document.getElementById('editProfileForm');
+
+        const openModal = () => {
+            document.getElementById('modal-first-name').value = `{{ first_name }}`;
+            document.getElementById('modal-last-name').value = `{{ last_name }}`;
+            document.getElementById('modal-headline').value = `{{ headline }}`;
+            document.getElementById('modal-bio').value = `{{ bio }}`;
+            document.getElementById('modal-experience').value = `{{ experience }}`;
+            document.getElementById('modal-skills').value = `{{ skills_str }}`;
+            document.getElementById('modal-college').value = `{{ college }}`;
+            document.getElementById('modal-graduation-year').value = `{{ graduation_year }}`;
+            editProfileModal.classList.add('active');
+        };
+
+        const closeModal = () => editProfileModal.classList.remove('active');
+
+        editProfileBtn.addEventListener('click', openModal);
+        closeModalBtn.addEventListener('click', closeModal);
+        cancelModalBtn.addEventListener('click', closeModal);
+        editProfileModal.addEventListener('click', (e) => {
+            if (e.target === editProfileModal) closeModal();
+        });
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && editProfileModal.classList.contains('active')) {
+                closeModal();
+            }
+        });
+
+        editProfileForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            const formData = new FormData(editProfileForm);
+            fetch('/api/profile/update', {
+                method: 'POST',
+                body: formData
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    location.reload();
+                } else {
+                    alert('Failed to update profile.');
+                }
+            })
+            .catch(error => {
+                console.error('Error updating profile:', error);
+                alert('An error occurred. Please try again.');
+            });
+        });
+    });
+    </script>
+</body>
+</html>

@@ -1,0 +1,669 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Minixy - Job Referrals</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        /* Base styles consistent with the messages page */
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f7f8fa;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+
+        .brand-logo {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            box-shadow: 0 4px 12px rgba(118, 75, 162, 0.2);
+        }
+
+        .nav-item.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            box-shadow: 0 4px 12px rgba(118, 75, 162, 0.2);
+        }
+        
+        .nav-item:not(.active):hover {
+            background-color: #eef2ff;
+        }
+
+        .profile-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            box-shadow: 0 8px 24px rgba(118, 75, 162, 0.2);
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(118, 75, 162, 0.3);
+        }
+
+        .btn-secondary {
+            background-color: #f3f4f6;
+            color: #4b5563;
+            transition: all 0.2s ease;
+        }
+
+        .btn-secondary:hover {
+            background-color: #e5e7eb;
+        }
+
+        /* Job page specific styles */
+        .job-card {
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            border: 1px solid #e5e7eb;
+        }
+        .job-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+        }
+
+        .job-tag {
+            background-color: #eef2ff;
+            color: #4f46e5;
+        }
+
+        /* Modal Styles */
+        .modal-overlay {
+            background: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(8px);
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.3s ease, visibility 0.3s ease;
+            z-index: 100;
+        }
+
+        .modal-overlay.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .modal-content {
+            transform: scale(0.95) translateY(20px);
+            transition: transform 0.3s ease;
+        }
+
+        .modal-overlay.active .modal-content {
+            transform: scale(1) translateY(0);
+        }
+
+        /* Tab styles */
+        .tab-active {
+            border-bottom: 2px solid #667eea;
+            color: #667eea;
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body class="flex h-screen overflow-hidden">
+
+    <!-- Sidebar -->
+    <aside class="w-80 bg-white border-r border-gray-200 flex-col flex-shrink-0 hidden lg:flex">
+        <!-- Brand -->
+        <div class="h-20 flex items-center px-6 border-b border-gray-200">
+            <div class="w-10 h-10 brand-logo rounded-xl flex items-center justify-center text-white font-bold text-xl">M</div>
+            <div class="ml-3">
+                <h1 class="text-lg font-bold text-gray-800">Minixy</h1>
+                <p class="text-xs text-gray-500">Alumni Network</p>
+            </div>
+        </div>
+
+        <!-- Navigation -->
+        <nav class="flex-1 py-6 space-y-2 px-4">
+            <a href="{{ url_for('alumni_dashboard') }}" class="nav-item flex items-center py-3 px-4 rounded-lg text-gray-600 font-medium transition-colors">
+                <i class="fas fa-newspaper w-6 text-center"></i><span class="ml-3">Feed</span>
+            </a>
+            <a href="{{ url_for('alumni_mentorship') }}" class="nav-item flex items-center py-3 px-4 rounded-lg text-gray-600 font-medium transition-colors">
+                <i class="fas fa-users w-6 text-center"></i><span class="ml-3">Mentorship Hub</span>
+            </a>
+            <a href="{{ url_for('alumni_jobs') }}" class="nav-item active flex items-center py-3 px-4 rounded-lg font-medium transition-colors">
+                <i class="fas fa-briefcase w-6 text-center"></i><span class="ml-3">Job Referrals</span>
+            </a>
+            <a href="{{ url_for('alumni_messages') }}" class="nav-item flex items-center py-3 px-4 rounded-lg text-gray-600 font-medium transition-colors">
+                <i class="fas fa-comments w-6 text-center"></i><span class="ml-3">Messages</span>
+            </a>
+            <a href="{{ url_for('alumni_profile') }}" class="nav-item flex items-center py-3 px-4 rounded-lg text-gray-600 font-medium transition-colors">
+                <i class="fas fa-user-circle w-6 text-center"></i><span class="ml-3">Profile</span>
+            </a>
+        </nav>
+
+        <!-- Profile Card -->
+        <div class="p-4">
+            <div class="profile-card p-5 rounded-xl text-white">
+                <div class="flex items-center">
+                    <img src="{{ profile.avatar_url or 'https://placehold.co/48x48/e2e8f0/667eea?text=' ~ (profile.first_name[0] ~ profile.last_name[0]) if profile.first_name and profile.last_name else 'JD' }}" alt="User Avatar" class="w-12 h-12 rounded-full border-2 border-white/50">
+                    <div class="ml-4">
+                        <h3 class="font-bold">{{ profile.first_name }} {{ profile.last_name }}</h3>
+                        <p class="text-sm opacity-80">{{ profile.college }} '{{ profile.graduation_year }}</p>
+                    </div>
+                </div>
+                <a href="/logout" class="mt-4 block w-full bg-white/20 hover:bg-white/30 text-white font-semibold py-2 px-4 rounded-lg transition-colors text-sm text-center">
+                    Sign Out
+                </a>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="flex-1 flex flex-col overflow-y-auto">
+        <!-- Header -->
+        <header class="sticky top-0 bg-white/80 backdrop-blur-lg z-10 border-b border-gray-200">
+            <div class="px-8 py-5">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h1 class="text-2xl font-bold text-gray-800">Job Referrals</h1>
+                        <p class="text-sm text-gray-500 mt-1">Find your next career opportunity through the alumni network.</p>
+                    </div>
+                    <div class="flex items-center space-x-3">
+                        <button id="myJobsTab" class="hidden sm:block px-4 py-2 text-sm font-semibold text-gray-600 hover:bg-gray-100 rounded-lg transition">My Referrals</button>
+                        <button id="postJobBtn" class="btn-primary text-white font-semibold py-2 px-5 rounded-lg flex items-center">
+                            <i class="fas fa-plus mr-2 text-xs"></i>Post a Job
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Tabs -->
+        <div class="px-8 border-b border-gray-200">
+            <div class="flex space-x-8">
+                <button id="allJobsTab" class="tab-active py-4 px-1 text-sm font-medium">All Jobs</button>
+                <button id="myJobsTabMobile" class="py-4 px-1 text-sm font-medium text-gray-500 hover:text-gray-700">My Referrals</button>
+            </div>
+        </div>
+
+        <!-- Page Content -->
+        <div class="p-8">
+            <!-- Search and Filter Card -->
+            <div class="bg-white p-6 rounded-xl border border-gray-200 mb-8">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
+                    <div class="col-span-1 md:col-span-1">
+                        <label for="search" class="text-xs font-semibold text-gray-600">SEARCH JOBS</label>
+                        <div class="relative mt-1">
+                            <i class="fas fa-search absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"></i>
+                            <input type="text" id="search" placeholder="Job title, company, or keyword" class="w-full pl-11 pr-4 py-2.5 bg-gray-100 border-2 border-transparent focus:border-indigo-400 focus:bg-white focus:ring-0 rounded-lg transition-all">
+                        </div>
+                    </div>
+                    <div>
+                        <label for="location" class="text-xs font-semibold text-gray-600">LOCATION</label>
+                        <input type="text" id="location" placeholder="e.g. San Francisco" class="w-full mt-1 px-4 py-2.5 bg-gray-100 border-2 border-transparent focus:border-indigo-400 focus:bg-white focus:ring-0 rounded-lg transition-all">
+                    </div>
+                    <div>
+                        <button id="search-button" class="w-full btn-primary text-white font-semibold py-2.5 rounded-lg">Search</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Job Listings -->
+            <div id="job-listings-container" class="space-y-6">
+                <!-- Job cards will be injected here by JavaScript -->
+            </div>
+
+            <!-- My Jobs Listings (Hidden by default) -->
+            <div id="my-jobs-container" class="hidden space-y-6">
+                <!-- My job cards will be injected here by JavaScript -->
+            </div>
+        </div>
+    </main>
+
+    <!-- "Post a Job" Modal -->
+    <div id="jobModal" class="modal-overlay fixed inset-0 flex items-center justify-center p-4">
+        <div class="modal-content bg-white rounded-xl shadow-2xl w-full max-w-2xl p-8">
+            <div class="flex justify-between items-start mb-4">
+                <div>
+                    <h2 class="text-2xl font-bold text-gray-900">Post a Job Opening</h2>
+                    <p class="text-gray-500 mt-1">Share an opportunity with the alumni network.</p>
+                </div>
+                <button id="closeModalBtn" class="text-gray-400 hover:text-gray-600 transition-colors">
+                    <i class="fas fa-times text-xl"></i>
+                </button>
+            </div>
+            <form id="post-job-form" class="space-y-5 mt-6">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                    <div>
+                        <label for="job-title" class="text-sm font-semibold text-gray-700">Job Title</label>
+                        <input type="text" id="job-title" name="title" required class="w-full mt-1 p-3 bg-gray-100 border-2 border-transparent focus:border-indigo-400 focus:bg-white focus:ring-0 rounded-lg transition-all">
+                    </div>
+                    <div>
+                        <label for="company" class="text-sm font-semibold text-gray-700">Company</label>
+                        <input type="text" id="company" name="company" required class="w-full mt-1 p-3 bg-gray-100 border-2 border-transparent focus:border-indigo-400 focus:bg-white focus:ring-0 rounded-lg transition-all">
+                    </div>
+                </div>
+                <div>
+                    <label for="job-description" class="text-sm font-semibold text-gray-700">Job Description</label>
+                    <textarea id="job-description" name="description" rows="4" required class="w-full mt-1 p-3 bg-gray-100 border-2 border-transparent focus:border-indigo-400 focus:bg-white focus:ring-0 rounded-lg transition-all"></textarea>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-1 gap-5">
+                    <div>
+                        <label for="modal-location" class="text-sm font-semibold text-gray-700">Location</label>
+                        <input type="text" id="modal-location" name="location" required class="w-full mt-1 p-3 bg-gray-100 border-2 border-transparent focus:border-indigo-400 focus:bg-white focus:ring-0 rounded-lg transition-all">
+                    </div>
+                </div>
+                <div class="flex items-center">
+                    <input type="checkbox" id="job-visibility" name="visible" checked class="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300 rounded">
+                    <label for="job-visibility" class="ml-2 block text-sm text-gray-700">Make this job visible to other alumni</label>
+                </div>
+                <div class="flex justify-end space-x-3 pt-4">
+                    <button type="button" id="cancelModalBtn" class="px-5 py-2 text-sm font-semibold text-gray-700 bg-gray-100 rounded-lg hover:bg-gray-200 transition">Cancel</button>
+                    <button type="submit" class="btn-primary text-white font-semibold py-2 px-6 rounded-lg">Submit Post</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Apply Job Modal -->
+    <div id="applyJobModal" class="modal-overlay fixed inset-0 flex items-center justify-center p-4">
+        <div class="modal-content bg-white rounded-xl shadow-2xl w-full max-w-md p-8">
+            <div class="flex justify-between items-start mb-4">
+                <div>
+                    <h2 class="text-2xl font-bold text-gray-900">Apply for Job</h2>
+                    <p class="text-gray-500 mt-1">Send a message to the job poster.</p>
+                </div>
+                <button id="closeApplyModalBtn" class="text-gray-400 hover:text-gray-600 transition-colors">
+                    <i class="fas fa-times text-xl"></i>
+                </button>
+            </div>
+            <form id="apply-job-form" class="space-y-5 mt-6">
+                <div>
+                    <label for="apply-message" class="text-sm font-semibold text-gray-700">Message</label>
+                    <textarea id="apply-message" name="message" rows="4" required class="w-full mt-1 p-3 bg-gray-100 border-2 border-transparent focus:border-indigo-400 focus:bg-white focus:ring-0 rounded-lg transition-all" placeholder="Introduce yourself and explain why you're interested in this position..."></textarea>
+                </div>
+                <div class="flex justify-end space-x-3 pt-4">
+                    <button type="button" id="cancelApplyModalBtn" class="px-5 py-2 text-sm font-semibold text-gray-700 bg-gray-100 rounded-lg hover:bg-gray-200 transition">Cancel</button>
+                    <button type="submit" class="btn-primary text-white font-semibold py-2 px-6 rounded-lg">Send Application</button>
+                </div>
+            </form>
+            <div id="apply-success-message" class="hidden mt-4 p-4 bg-green-100 text-green-800 rounded-xl">
+                Your application has been sent!
+            </div>
+        </div>
+    </div>
+
+    <script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const jobListContainer = document.getElementById('job-listings-container');
+        const myJobsContainer = document.getElementById('my-jobs-container');
+        const allJobsTab = document.getElementById('allJobsTab');
+        const myJobsTab = document.getElementById('myJobsTab');
+        const myJobsTabMobile = document.getElementById('myJobsTabMobile');
+        const jobModal = document.getElementById('jobModal');
+        const postJobBtn = document.getElementById('postJobBtn');
+        const closeModalBtn = document.getElementById('closeModalBtn');
+        const cancelModalBtn = document.getElementById('cancelModalBtn');
+        const postJobForm = document.getElementById('post-job-form');
+        const searchButton = document.getElementById('search-button');
+        const searchInput = document.getElementById('search');
+        const locationInput = document.getElementById('location');
+
+        // Tab switching functionality
+        function showAllJobs() {
+            jobListContainer.classList.remove('hidden');
+            myJobsContainer.classList.add('hidden');
+            allJobsTab.classList.add('tab-active');
+            myJobsTab.classList.remove('tab-active');
+            myJobsTabMobile.classList.remove('tab-active');
+        }
+
+        function showMyJobs() {
+            jobListContainer.classList.add('hidden');
+            myJobsContainer.classList.remove('hidden');
+            allJobsTab.classList.remove('tab-active');
+            myJobsTab.classList.add('tab-active');
+            myJobsTabMobile.classList.add('tab-active');
+            loadMyJobs();
+        }
+
+        allJobsTab.addEventListener('click', showAllJobs);
+        myJobsTab.addEventListener('click', showMyJobs);
+        myJobsTabMobile.addEventListener('click', showMyJobs);
+
+        // Advanced search functionality
+        function performSearch() {
+            const searchTerm = searchInput.value.trim();
+            const locationTerm = locationInput.value.trim();
+            
+            // If no filters are applied, load all jobs
+            if (!searchTerm && !locationTerm) {
+                loadJobs();
+                return;
+            }
+            
+            // Show loading state
+            jobListContainer.innerHTML = `
+                <div class="text-center py-12">
+                    <i class="fas fa-spinner fa-spin text-4xl text-gray-400 mb-4"></i>
+                    <h3 class="text-lg font-medium text-gray-900 mb-1">Searching jobs...</h3>
+                    <p class="text-gray-500">Please wait while we find matching opportunities.</p>
+                </div>
+            `;
+            
+            // Build query parameters
+            const params = new URLSearchParams();
+            if (searchTerm) params.append('search', searchTerm);
+            if (locationTerm) params.append('location', locationTerm);
+            
+            // Fetch filtered jobs
+            fetch(`/api/jobs?${params.toString()}`)
+                .then(res => res.json())
+                .then(data => {
+                    renderJobs(jobListContainer, data.jobs, false);
+                })
+                .catch(err => {
+                    console.error('Error searching jobs:', err);
+                    jobListContainer.innerHTML = `
+                        <div class="text-center py-12">
+                            <i class="fas fa-exclamation-triangle text-4xl text-red-300 mb-4"></i>
+                            <h3 class="text-lg font-medium text-gray-900 mb-1">Error searching jobs</h3>
+                            <p class="text-gray-500">Please try again later.</p>
+                        </div>
+                    `;
+                });
+        }
+
+        // Add event listeners for search
+        searchButton.addEventListener('click', performSearch);
+        
+        // Also trigger search on Enter key in search inputs
+        searchInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') performSearch();
+        });
+        
+        locationInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') performSearch();
+        });
+
+        // Function to render jobs
+        function renderJobs(container, jobs, isMyJobs = false) {
+            container.innerHTML = '';
+            
+            if (jobs.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-12">
+                        <i class="fas fa-briefcase text-4xl text-gray-300 mb-4"></i>
+                        <h3 class="text-lg font-medium text-gray-900 mb-1">No jobs found</h3>
+                        <p class="text-gray-500">` + (isMyJobs ? 'You haven\'t posted any jobs yet.' : 'There are no jobs matching your search criteria.') + `</p>
+                        ` + (isMyJobs ? '<button id="postFirstJobBtn" class="mt-4 btn-primary text-white font-semibold py-2 px-4 rounded-lg">Post Your First Job</button>' : '') + `
+                    </div>
+                `;
+                
+                if (isMyJobs) {
+                    document.getElementById('postFirstJobBtn')?.addEventListener('click', () => {
+                        jobModal.classList.add('active');
+                    });
+                }
+                return;
+            }
+            
+            jobs.forEach(job => {
+                const card = document.createElement('div');
+                card.className = 'job-card bg-white p-6 rounded-xl shadow-sm hover:shadow-lg';
+                
+                if (isMyJobs) {
+                    // My jobs view with visibility toggle
+                    card.innerHTML = `
+                        <div class="flex items-center space-x-6">
+                            <img src="https://placehold.co/64x64/000000/FFFFFF?text=${job.company[0] || 'J'}" alt="${job.company} Logo" class="w-16 h-16 rounded-xl">
+                            <div class="flex-1">
+                                <div class="flex items-center justify-between">
+                                    <div>
+                                        <h3 class="font-bold text-xl text-gray-900">${job.title}</h3>
+                                        <p class="text-gray-600 font-medium">${job.company} • ${job.location}</p>
+                                    </div>
+                                    <div class="flex items-center space-x-2">
+                                        <span class="text-sm ${job.visible ? 'text-green-600' : 'text-gray-500'}">
+                                            ${job.visible ? 'Visible' : 'Hidden'}
+                                        </span>
+                                        <button class="toggle-visibility-btn" data-job-id="${job.id}" data-visible="${job.visible}">
+                                            <i class="fas fa-${job.visible ? 'eye' : 'eye-slash'} text-gray-500 hover:text-indigo-600"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                                <div class="flex items-center space-x-4 mt-3">
+                                    <span class="job-tag">Full-time</span>
+                                    <span class="text-xs text-gray-500">${new Date(job.created_at || Date.now()).toLocaleDateString()}</span>
+                                </div>
+                            </div>
+                        </div>
+                        <p class="text-gray-700 mt-4">${job.description}</p>
+                    `;
+                } else {
+                    // All jobs view with apply button
+                    card.innerHTML = `
+                        <div class="flex items-center space-x-6">
+                            <img src="https://placehold.co/64x64/000000/FFFFFF?text=${job.company[0] || 'J'}" alt="${job.company} Logo" class="w-16 h-16 rounded-xl">
+                            <div class="flex-1">
+                                <div class="flex items-center justify-between">
+                                    <div>
+                                        <h3 class="font-bold text-xl text-gray-900">${job.title}</h3>
+                                        <p class="text-gray-600 font-medium">${job.company} • ${job.location}</p>
+                                        <p class="text-xs text-gray-500 mt-1">Posted by: <span class="font-semibold">${job.poster_name || job.poster_email || 'Unknown'}</span></p>
+                                    </div>
+                                </div>
+                                <div class="flex items-center space-x-4 mt-3">
+                                    <span class="job-tag">Full-time</span>
+                                </div>
+                            </div>
+                            <button class="btn-primary apply-btn" data-job-id="${job.id}">Apply</button>
+                        </div>
+                        <p class="text-gray-700 mt-4">${job.description}</p>
+                    `;
+                }
+                
+                container.appendChild(card);
+            });
+            
+            // Add event listeners
+            if (isMyJobs) {
+                document.querySelectorAll('.toggle-visibility-btn').forEach(btn => {
+                    btn.addEventListener('click', function() {
+                        const jobId = this.dataset.jobId;
+                        const isVisible = this.dataset.visible === 'true';
+                        toggleJobVisibility(jobId, !isVisible);
+                    });
+                });
+            } else {
+                document.querySelectorAll('.apply-btn').forEach(btn => {
+                    btn.addEventListener('click', function() {
+                        openApplyModal(this.dataset.jobId);
+                    });
+                });
+            }
+        }
+
+        // Load jobs from backend
+        function loadJobs() {
+            fetch('/api/jobs')
+                .then(res => res.json())
+                .then(data => {
+                    renderJobs(jobListContainer, data.jobs, false);
+                })
+                .catch(err => {
+                    console.error('Error loading jobs:', err);
+                    jobListContainer.innerHTML = `
+                        <div class="text-center py-12">
+                            <i class="fas fa-exclamation-triangle text-4xl text-red-300 mb-4"></i>
+                            <h3 class="text-lg font-medium text-gray-900 mb-1">Error loading jobs</h3>
+                            <p class="text-gray-500">Please try again later.</p>
+                        </div>
+                    `;
+                });
+        }
+
+        // Load my jobs from backend
+        function loadMyJobs() {
+            fetch('/api/my-jobs')
+                .then(res => res.json())
+                .then(data => {
+                    renderJobs(myJobsContainer, data.jobs, true);
+                })
+                .catch(err => {
+                    console.error('Error loading my jobs:', err);
+                    myJobsContainer.innerHTML = `
+                        <div class="text-center py-12">
+                            <i class="fas fa-exclamation-triangle text-4xl text-red-300 mb-4"></i>
+                            <h3 class="text-lg font-medium text-gray-900 mb-1">Error loading your jobs</h3>
+                            <p class="text-gray-500">Please try again later.</p>
+                        </div>
+                    `;
+                });
+        }
+
+        // Toggle job visibility
+        function toggleJobVisibility(jobId, visible) {
+            // Show a loading indicator
+            const buttons = document.querySelectorAll(`.toggle-visibility-btn[data-job-id="${jobId}"]`);
+            if (buttons.length > 0) {
+                const originalHTML = buttons[0].innerHTML;
+                buttons[0].innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+                buttons[0].disabled = true;
+            }
+            
+            fetch(`/api/jobs/${jobId}/visibility`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ visible: visible })
+            })
+            .then(res => {
+                if (!res.ok) {
+                    return res.json().then(data => {
+                        throw new Error(data.detail || `Error ${res.status}: Failed to update job visibility`);
+                    });
+                }
+                return res.json();
+            })
+            .then(data => {
+                if (data.success) {
+                    // Reload my jobs to reflect the change
+                    loadMyJobs();
+                } else {
+                    alert('Failed to update job visibility: ' + (data.detail || 'Unknown error'));
+                }
+            })
+            .catch(err => {
+                console.error('Error updating job visibility:', err);
+                alert(`Failed to update job visibility: ${err.message}`);
+                // Restore buttons
+                loadMyJobs();
+            });
+        }
+
+        // Modal functionality
+        const openModal = () => jobModal.classList.add('active');
+        const closeModal = () => {
+            jobModal.classList.remove('active');
+            postJobForm.reset();
+        };
+
+        postJobBtn.addEventListener('click', openModal);
+        closeModalBtn.addEventListener('click', closeModal);
+        cancelModalBtn.addEventListener('click', closeModal);
+        jobModal.addEventListener('click', (e) => {
+            if (e.target === jobModal) closeModal();
+        });
+
+        // Handle form submission
+        postJobForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const formData = new FormData(postJobForm);
+            
+            // Show loading state
+            const submitButton = postJobForm.querySelector('button[type="submit"]');
+            const originalText = submitButton.innerHTML;
+            submitButton.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Posting...';
+            submitButton.disabled = true;
+            
+            fetch('/api/jobs', {
+                method: 'POST',
+                body: formData
+            }).then(res => {
+                if (!res.ok) {
+                    throw new Error(`HTTP error! status: ${res.status}`);
+                }
+                return res.json();
+            }).then(data => {
+                if (data.success) {
+                    closeModal();
+                    // Refresh the current view
+                    if (myJobsContainer.classList.contains('hidden')) {
+                        loadJobs();
+                    } else {
+                        loadMyJobs();
+                    }
+                    // Show success message
+                    alert('Job posted successfully!');
+                } else {
+                    alert('Failed to post job: ' + (data.detail || 'Unknown error'));
+                }
+            }).catch(err => {
+                console.error('Error posting job:', err);
+                alert('Failed to post job. Please try again.');
+            }).finally(() => {
+                // Restore button state
+                submitButton.innerHTML = originalText;
+                submitButton.disabled = false;
+            });
+        });
+
+        let currentApplyJobId = null;
+        const applyJobModal = document.getElementById('applyJobModal');
+        const closeApplyModalBtn = document.getElementById('closeApplyModalBtn');
+        const cancelApplyModalBtn = document.getElementById('cancelApplyModalBtn');
+        const applyJobForm = document.getElementById('apply-job-form');
+        const applySuccessMessage = document.getElementById('apply-success-message');
+        const applyMessageInput = document.getElementById('apply-message');
+
+        function openApplyModal(jobId) {
+            currentApplyJobId = jobId;
+            applyJobModal.classList.add('active');
+            applyJobForm.reset();
+            applySuccessMessage.classList.add('hidden');
+        }
+        function closeApplyModal() {
+            applyJobModal.classList.remove('active');
+            applyJobForm.reset();
+            applySuccessMessage.classList.add('hidden');
+        }
+        closeApplyModalBtn.addEventListener('click', closeApplyModal);
+        cancelApplyModalBtn.addEventListener('click', closeApplyModal);
+        applyJobModal.addEventListener('click', (e) => {
+            if (e.target === applyJobModal) closeApplyModal();
+        });
+        applyJobForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            if (!currentApplyJobId) return;
+            const message = applyMessageInput.value.trim();
+            if (!message) return;
+            fetch(`/api/jobs/${currentApplyJobId}/apply`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({message: message})
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    applySuccessMessage.classList.remove('hidden');
+                    setTimeout(closeApplyModal, 2000);
+                } else {
+                    alert('Failed to send application.');
+                }
+            })
+            .catch(err => {
+                console.error('Error applying for job:', err);
+                alert('Failed to send application.');
+            });
+        });
+
+        // Initial load
+        loadJobs();
+    });
+    </script>
+</body>
+</html>
